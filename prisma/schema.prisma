@@ -1,0 +1,81 @@
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum UserRole {
+  CLIENT
+  PARTNER
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  ACCEPTED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+model Profile {
+  id          String   @id @default(uuid())
+  email       String   @unique
+  role        UserRole @default(CLIENT)
+  fullName    String?
+  avatarUrl   String?
+  bio         String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  gigs        Gig[]
+  orders      Order[]  @relation("ClientOrders")
+  sales       Order[]  @relation("PartnerSales")
+  reviews     Review[]
+}
+
+model Gig {
+  id          String   @id @default(uuid())
+  title       String
+  description String
+  price       Decimal
+  category    String
+  images      String[]
+  partnerId   String
+  partner     Profile  @relation(fields: [partnerId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  orders      Order[]
+  reviews     Review[]
+}
+
+model Order {
+  id          String      @id @default(uuid())
+  gigId       String
+  gig         Gig         @relation(fields: [gigId], references: [id])
+  clientId    String
+  client      Profile     @relation("ClientOrders", fields: [clientId], references: [id])
+  partnerId   String
+  partner     Profile     @relation("PartnerSales", fields: [partnerId], references: [id])
+  price       Decimal
+  status      OrderStatus @default(PENDING)
+  requirements String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Review {
+  id          String   @id @default(uuid())
+  rating      Int
+  comment     String?
+  gigId       String
+  gig         Gig      @relation(fields: [gigId], references: [id])
+  authorId    String
+  author      Profile  @relation(fields: [authorId], references: [id])
+  createdAt   DateTime @default(now())
+}
